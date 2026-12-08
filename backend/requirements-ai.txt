@@ -1,0 +1,13 @@
+# Face recognition (Phase 4). Install AFTER requirements.txt:
+#   .\.venv\Scripts\python -m pip install --only-binary=:all: numpy onnxruntime opencv-python-headless scipy scikit-image tqdm requests onnx
+#   .\.venv\Scripts\python -m pip install --no-deps insightface==2.1
+# (insightface is installed with --no-deps because its metadata pulls in packages that need a compiler.)
+numpy==2.5.5
+onnx==1.23.2
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95
+scipy==1.18.1
+scikit-image==0.26.0
+tqdm==4.70.1
+requests==2.34.2
+insightface==2.1
