@@ -12,7 +12,9 @@ import { SharePanel } from "@/components/trips/SharePanel";
 import { Banner } from "@/components/ui/Banner";
 import { TripForm } from "@/components/trips/TripForm";
 import { Avatar } from "@/components/ui/Avatar";
-import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card, EmptyState, ErrorNotice, Skeleton } from "@/components/ui/Card";
 import { ConfirmDialog, Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
@@ -23,6 +25,7 @@ import { tripService } from "@/services/trips";
 import type { TripInput } from "@/types/api";
 
 const CONSENT_LABEL = { none: "Not yet", granted: "Consented", withdrawn: "Withdrawn" } as const;
+const CONSENT_TONE = { none: "neutral", granted: "accent", withdrawn: "danger" } as const;
 
 export default function TripDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -59,18 +62,18 @@ export default function TripDetailPage() {
 
   // People who joined through a link have no dashboard: they only see their event.
   const back = user?.is_guest ? null : (
-    <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm text-stone-600 hover:text-stone-900">
-      <ArrowLeft className="h-4 w-4" aria-hidden /> Back to dashboard
+    <Link href="/dashboard" className={buttonClasses({ variant: "secondary", className: "self-start" })}>
+      <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden /> Back to dashboard
     </Link>
   );
 
   if (error) {
     const notFound = error instanceof ApiError && error.status === 404;
     return (
-      <div className="space-y-4">
+      <div className="flex flex-col gap-6">
         {back}
         {notFound ? (
-          <EmptyState icon={<Images className="h-6 w-6" aria-hidden />} title="Event not found">
+          <EmptyState icon={<Images className="h-6 w-6" strokeWidth={2} aria-hidden />} title="Event not found">
             It may have been deleted, or you may not be a member of it.
           </EmptyState>
         ) : (
@@ -82,7 +85,7 @@ export default function TripDetailPage() {
 
   if (loading && !trip) {
     return (
-      <div className="space-y-4">
+      <div className="flex flex-col gap-6">
         {back}
         <Skeleton className="h-10 w-1/2" />
         <Skeleton className="h-24" />
@@ -96,8 +99,13 @@ export default function TripDetailPage() {
   const dates = formatDateRange(trip.start_date, trip.end_date);
 
   return (
-    <div className="space-y-6">
-      {back}
+    <div className="flex flex-col gap-8">
+      {!user?.is_guest && (
+        <div className="flex flex-wrap items-center gap-4">
+          {back}
+          <Breadcrumbs items={[{ label: "Events", href: "/dashboard" }, { label: trip.title }]} />
+        </div>
+      )}
 
       <Banner
         id={trip.id}
@@ -108,28 +116,28 @@ export default function TripDetailPage() {
       >
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-3xl font-semibold text-white drop-shadow-sm sm:text-4xl">{trip.title}</h1>
+            <h1 className="text-[32px] font-extrabold tracking-tight text-white sm:text-[40px]">{trip.title}</h1>
             <RoleBadge role={trip.my_role} />
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/90">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold text-white/90">
             {dates && (
               <span className="flex items-center gap-1">
-                <CalendarDays className="h-4 w-4" aria-hidden /> {dates}
+                <CalendarDays className="h-4 w-4" strokeWidth={2} aria-hidden /> {dates}
               </span>
             )}
             <span className="flex items-center gap-1">
-              <Users className="h-4 w-4" aria-hidden /> {trip.member_count} {trip.member_count === 1 ? "person" : "people"}
+              <Users className="h-4 w-4" strokeWidth={2} aria-hidden /> {trip.member_count} {trip.member_count === 1 ? "person" : "people"}
             </span>
           </div>
-          {trip.description && <p className="max-w-2xl whitespace-pre-line text-sm text-white/95">{trip.description}</p>}
+          {trip.description && <p className="max-w-2xl whitespace-pre-line text-sm font-medium text-white/95">{trip.description}</p>}
         </div>
         {isOrganizer && (
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => setEditing(true)}>
-              <Pencil className="h-4 w-4" aria-hidden /> Edit
+              <Pencil className="h-4 w-4" strokeWidth={2} aria-hidden /> Edit
             </Button>
-            <Button variant="secondary" onClick={() => setConfirmDelete(true)} className="!text-red-700">
-              <Trash2 className="h-4 w-4" aria-hidden /> Delete
+            <Button variant="secondary" onClick={() => setConfirmDelete(true)} className="!text-danger">
+              <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden /> Delete
             </Button>
           </div>
         )}
@@ -138,41 +146,48 @@ export default function TripDetailPage() {
       {isOrganizer ? (
         <Card className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="font-display text-xl font-semibold text-stone-900">Folders &amp; photos</h2>
-            <p className="text-sm text-stone-600">
+            <h2 className="text-2xl font-extrabold tracking-tight text-ink">Folders &amp; photos</h2>
+            <p className="mt-1 text-sm font-medium text-ink-muted">
               {trip.photo_count === 0
                 ? "Create folders and sub-folders, then drag your photos in."
                 : `${trip.photo_count} ${trip.photo_count === 1 ? "photo" : "photos"} in this event. Open it to manage folders and upload more.`}
             </p>
           </div>
-          <Link
-            href={`/trips/${trip.id}/photos`}
-            className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700"
-          >
-            <FolderOpen className="h-4 w-4" aria-hidden /> {trip.photo_count === 0 ? "Create folders & upload" : "Open folders"}
+          <Link href={`/trips/${trip.id}/photos`} className={buttonClasses({ variant: "primary" })}>
+            <FolderOpen className="h-4 w-4" strokeWidth={2} aria-hidden /> {trip.photo_count === 0 ? "Create folders & upload" : "Open folders"}
           </Link>
         </Card>
       ) : null}
 
-      <div id="scan"><FaceRegistration tripId={trip.id} onChanged={() => { reload(); setPhotosKey((k) => k + 1); }} /></div>
-
-      <MyPhotos tripId={trip.id} refreshKey={photosKey} />
+      {/* Face scan and "my photos" are for members only; the organizer manages photos from the folders page. */}
+      {!isOrganizer && (
+        <>
+          <div id="scan"><FaceRegistration tripId={trip.id} onChanged={() => { reload(); setPhotosKey((k) => k + 1); }} /></div>
+          <MyPhotos tripId={trip.id} refreshKey={photosKey} />
+        </>
+      )}
 
       {isOrganizer && <SharePanel tripId={trip.id} />}
 
       {isOrganizer && trip.members && (
         <Card>
-          <h2 className="mb-3 font-display text-xl font-semibold text-stone-900">Members</h2>
-          <ul className="divide-y divide-stone-100">
+          <h2 className="mb-5 text-2xl font-extrabold tracking-tight text-ink">Members</h2>
+          <ul className="space-y-3">
             {trip.members.map((member) => (
-              <li key={member.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                <span className="flex items-center gap-3 font-medium text-stone-900">
+              <li key={member.id} className="inset flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm">
+                <span className="flex items-center gap-3 font-bold text-ink">
                   <Avatar name={member.name} />
                   {member.name}
                   <RoleBadge role={member.role} />
                 </span>
-                <span className="text-stone-500">
-                  Face consent: {CONSENT_LABEL[member.consent_status]}{member.has_selfie ? " · selfie registered" : ""} · joined {formatDate(member.joined_at.slice(0, 10))}
+                <span className="flex flex-wrap items-center gap-2 font-semibold text-ink-muted">
+                  {member.role === "member" && (
+                    <>
+                      <Badge tone={CONSENT_TONE[member.consent_status]}>Face consent: {CONSENT_LABEL[member.consent_status]}</Badge>
+                      {member.has_selfie && <Badge tone="accent">Selfie registered</Badge>}
+                    </>
+                  )}
+                  <span>Joined {formatDate(member.joined_at.slice(0, 10))}</span>
                 </span>
               </li>
             ))}

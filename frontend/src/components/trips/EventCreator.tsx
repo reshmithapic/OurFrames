@@ -3,7 +3,9 @@
 import { useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { CalendarDays, Check, Folder, FolderPlus, Plus, Sparkles, X } from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Card, ErrorNotice } from "@/components/ui/Card";
 import { Input, Textarea } from "@/components/ui/Field";
 import { ApiError } from "@/lib/api";
 import { formatDateRange } from "@/lib/format";
@@ -70,13 +72,15 @@ export function EventCreator({
   const pending = draft.trim() && !has(draft.trim()) ? 1 : 0;
   const count = folders.length + pending;
 
-  const stepBadge = "flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white";
+  const stepBadge = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-extrabold text-white shadow-raised-sm";
+  const h2 = "flex items-center gap-3 text-xl font-extrabold tracking-tight text-ink";
+  const eyebrow = "text-xs font-bold uppercase tracking-widest text-ink-muted";
 
   return (
     <form onSubmit={submit} noValidate className="grid items-start gap-6 lg:grid-cols-5">
       <div className="space-y-6 lg:col-span-3">
-        <section className="space-y-4 rounded-3xl border border-stone-200/70 bg-white p-6 shadow-soft">
-          <h2 className="flex items-center gap-3 font-display text-xl font-semibold text-stone-900">
+        <Card className="space-y-5">
+          <h2 className={h2}>
             <span className={stepBadge}>1</span> Event details
           </h2>
           <Input label="Event name" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Diwali Celebration 2026" required autoFocus />
@@ -85,22 +89,22 @@ export function EventCreator({
             <Input label="Start date (optional)" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
             <Input label="End date (optional)" type="date" value={endDate} min={startDate || undefined} onChange={(e) => setEndDate(e.target.value)} />
           </div>
-        </section>
+        </Card>
 
-        <section className="space-y-4 rounded-3xl border border-stone-200/70 bg-white p-6 shadow-soft">
+        <Card className="space-y-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="flex items-center gap-3 font-display text-xl font-semibold text-stone-900">
+              <h2 className={h2}>
                 <span className={stepBadge}>2</span> Sub-folders
-                <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-500">Optional</span>
+                <Badge tone="neutral">Optional</Badge>
               </h2>
-              <p className="mt-1 text-sm text-stone-600">Organise photos into folders like days or moments. You can add or change them any time.</p>
+              <p className="mt-1 text-sm font-medium text-ink-muted">Organise photos into folders like days or moments. You can add or change them any time.</p>
             </div>
           </div>
 
           <div className="flex gap-2">
             <div className="relative flex-1">
-              <FolderPlus className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" aria-hidden />
+              <FolderPlus className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" strokeWidth={2} aria-hidden />
               <input
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
@@ -108,17 +112,17 @@ export function EventCreator({
                 maxLength={100}
                 placeholder="Type a folder name and press Enter"
                 aria-label="Sub-folder name"
-                className="block w-full rounded-xl border border-stone-300 bg-white py-2.5 pl-10 pr-3.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                className="inset block h-12 w-full rounded-xl border-0 pl-11 pr-4 text-sm font-medium text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-accent"
               />
             </div>
             <Button type="button" variant="secondary" onClick={() => add(draft)} disabled={!draft.trim() || folders.length >= MAX_FOLDERS}>
-              <Plus className="h-4 w-4" aria-hidden /> Add
+              <Plus className="h-4 w-4" strokeWidth={2} aria-hidden /> Add
             </Button>
           </div>
 
           <div>
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-stone-500">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden /> Quick add
+            <p className={`mb-3 flex items-center gap-1.5 ${eyebrow}`}>
+              <Sparkles className="h-3.5 w-3.5" strokeWidth={2} aria-hidden /> Quick add
             </p>
             <div className="flex flex-wrap gap-2">
               {SUGGESTIONS.map((name) => {
@@ -129,11 +133,11 @@ export function EventCreator({
                     type="button"
                     onClick={() => add(name)}
                     disabled={added}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition ${
-                      added ? "border-sage-600/30 bg-sage-100 text-sage-600" : "border-stone-300 bg-white text-stone-700 hover:border-brand-300 hover:bg-brand-50"
+                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition-[box-shadow,color] duration-200 ${
+                      added ? "bg-accent-soft text-accent shadow-pressed" : "raised-sm text-ink hover:text-accent active:shadow-pressed"
                     }`}
                   >
-                    {added ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Plus className="h-3.5 w-3.5" aria-hidden />} {name}
+                    {added ? <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden /> : <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />} {name}
                   </button>
                 );
               })}
@@ -143,66 +147,62 @@ export function EventCreator({
           {folders.length > 0 && (
             <ul className="flex flex-wrap gap-2" aria-label="Sub-folders to create">
               {folders.map((name) => (
-                <li key={name} className="inline-flex items-center gap-2 rounded-full bg-brand-100 py-1.5 pl-3 pr-1.5 text-sm font-medium text-brand-700">
-                  <Folder className="h-3.5 w-3.5" aria-hidden /> {name}
+                <li key={name} className="inline-flex items-center gap-2 rounded-full bg-accent-soft py-1.5 pl-3 pr-1.5 text-sm font-bold text-accent">
+                  <Folder className="h-3.5 w-3.5" strokeWidth={2} aria-hidden /> {name}
                   <button
                     type="button"
                     onClick={() => setFolders((current) => current.filter((f) => f !== name))}
                     aria-label={`Remove ${name}`}
-                    className="rounded-full p-1 hover:bg-brand-200/70"
+                    className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-bg/70"
                   >
-                    <X className="h-3.5 w-3.5" aria-hidden />
+                    <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          {folders.length >= MAX_FOLDERS && <p className="text-xs text-stone-500">That&apos;s the maximum of {MAX_FOLDERS} here. You can add more later.</p>}
-        </section>
+          {folders.length >= MAX_FOLDERS && <p className="text-xs font-medium text-ink-muted">That&apos;s the maximum of {MAX_FOLDERS} here. You can add more later.</p>}
+        </Card>
 
-        {error && (
-          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-            {error}
-          </p>
-        )}
+        {error && <ErrorNotice message={error} />}
         <div className="flex flex-wrap justify-end gap-3">
           <Button type="button" variant="secondary" onClick={onCancel} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" loading={saving} className="px-6">
+          <Button type="submit" loading={saving}>
             Create event{count > 0 ? ` & ${count} ${count === 1 ? "folder" : "folders"}` : ""}
           </Button>
         </div>
       </div>
 
-      <aside aria-label="Preview" className="lg:sticky lg:top-24 lg:col-span-2">
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-stone-500">Live preview</p>
-        <div className="overflow-hidden rounded-3xl border border-stone-200/70 bg-white shadow-lift">
-          <div className="flex h-36 items-end bg-gradient-to-br from-orange-300 via-rose-300 to-amber-200 p-5">
-            <h3 className="font-display text-2xl font-semibold text-white drop-shadow">{title.trim() || "Your event name"}</h3>
+      <aside aria-label="Preview" className="lg:sticky lg:top-8 lg:col-span-2">
+        <p className={`mb-3 ${eyebrow}`}>Live preview</p>
+        <div className="raised rounded-card p-2.5">
+          <div className="flex h-36 items-end rounded-panel bg-accent p-5">
+            <h3 className="text-2xl font-extrabold leading-tight tracking-tight text-white">{title.trim() || "Your event name"}</h3>
           </div>
           <div className="space-y-4 p-5">
             {dates ? (
-              <p className="flex items-center gap-2 text-sm text-stone-600">
-                <CalendarDays className="h-4 w-4" aria-hidden /> {dates}
+              <p className="flex items-center gap-2 text-sm font-semibold text-ink-muted">
+                <CalendarDays className="h-4 w-4" strokeWidth={2} aria-hidden /> {dates}
               </p>
             ) : (
-              <p className="text-sm text-stone-400">No dates set</p>
+              <p className="text-sm font-medium text-ink-muted">No dates set</p>
             )}
-            {description.trim() && <p className="line-clamp-3 whitespace-pre-line text-sm text-stone-600">{description.trim()}</p>}
+            {description.trim() && <p className="line-clamp-3 whitespace-pre-line text-sm font-medium text-ink-muted">{description.trim()}</p>}
             <div>
-              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-stone-500">Folder structure</p>
-              <ul className="space-y-1 text-sm text-stone-800">
-                <li className="flex items-center gap-2 font-medium">
-                  <Folder className="h-4 w-4 text-brand-600" aria-hidden /> {title.trim() || "Event folder"}
+              <p className={`mb-2 ${eyebrow}`}>Folder structure</p>
+              <ul className="space-y-1.5 text-sm text-ink">
+                <li className="flex items-center gap-2 font-bold">
+                  <Folder className="h-4 w-4 text-accent" strokeWidth={2} aria-hidden /> {title.trim() || "Event folder"}
                 </li>
                 {[...folders, ...(pending ? [draft.replace(/\s+/g, " ").trim()] : [])].map((name, i, all) => (
-                  <li key={name} className={`flex items-center gap-2 pl-4 text-stone-700 ${pending && i === all.length - 1 ? "opacity-50" : ""}`}>
-                    <span aria-hidden className="text-stone-300">{i === all.length - 1 ? "└" : "├"}</span>
-                    <Folder className="h-4 w-4 text-brand-500" aria-hidden /> {name}
+                  <li key={name} className={`flex items-center gap-2 pl-4 font-medium ${pending && i === all.length - 1 ? "opacity-50" : ""}`}>
+                    <span aria-hidden className="text-ink-disabled">{i === all.length - 1 ? "└" : "├"}</span>
+                    <Folder className="h-4 w-4 text-accent" strokeWidth={2} aria-hidden /> {name}
                   </li>
                 ))}
-                {count === 0 && <li className="pl-4 text-stone-400">No sub-folders yet. Photos go straight into the event.</li>}
+                {count === 0 && <li className="pl-4 font-medium text-ink-muted">No sub-folders yet. Photos go straight into the event.</li>}
               </ul>
             </div>
           </div>

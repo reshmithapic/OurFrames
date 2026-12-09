@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { ScanFace } from "lucide-react";
 import { FaceScanner } from "@/components/trips/FaceScanner";
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, ErrorNotice, Skeleton } from "@/components/ui/Card";
 import { useToast } from "@/components/ui/Toast";
@@ -10,7 +11,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { ApiError } from "@/lib/api";
 import { membershipService } from "@/services/membership";
 
-/** Every member (the organizer too) scans their face with the camera. Consent is recorded silently when the scan starts. */
+/** Every member (not the organizer, who never scans) scans their face with the camera. Consent is recorded silently when the scan starts. */
 export function FaceRegistration({ tripId, onChanged }: { tripId: string; onChanged?: () => void }) {
   const toast = useToast();
   const load = useCallback(() => membershipService.faceStatus(tripId), [tripId]);
@@ -74,21 +75,21 @@ export function FaceRegistration({ tripId, onChanged }: { tripId: string; onChan
   const room = Math.max(1, Math.min(3, status.max_selfies));
 
   return (
-    <Card className="space-y-4">
+    <Card className="space-y-5">
       <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
-          <ScanFace className="h-5 w-5" aria-hidden />
+        <span className="raised-sm flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-accent">
+          <ScanFace className="h-5 w-5" strokeWidth={2} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-xl font-semibold text-stone-900">{scanned ? "Face scan complete" : "Scan your face to find your photos"}</h2>
-          <p className="text-sm text-stone-600">
+          <h2 className="text-xl font-extrabold tracking-tight text-ink">{scanned ? "Face scan complete" : "Scan your face to find your photos"}</h2>
+          <p className="text-sm font-medium text-ink-muted">
             {scanned ? "Only photos matched to your face are shown to you." : "Scan your face to see the photos you appear in."}
           </p>
         </div>
         {!scanning && (
           <div className="shrink-0 self-center">
             <Button onClick={startScan} loading={busy}>
-              <ScanFace className="h-4 w-4" aria-hidden /> {scanned ? "Scan again" : "Scan my face"}
+              <ScanFace className="h-4 w-4" strokeWidth={2} aria-hidden /> {scanned ? "Scan again" : "Scan my face"}
             </Button>
           </div>
         )}
@@ -98,9 +99,7 @@ export function FaceRegistration({ tripId, onChanged }: { tripId: string; onChan
         <div className="space-y-3">
           <FaceScanner onScan={onScan} busy={busy} maxFrames={room} />
           {scanError && (
-            <p role="alert" className="text-center text-sm text-red-700">
-              {scanError}
-            </p>
+            <Alert tone="danger" role="alert">{scanError}</Alert>
           )}
           <div className="flex justify-center">
             <Button variant="ghost" onClick={() => setScanning(false)} disabled={busy}>

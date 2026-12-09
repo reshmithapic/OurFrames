@@ -8,7 +8,7 @@ from pydantic import BaseModel
 class InvitationCreate(BaseModel):
     """How long the link works. Only these choices are offered."""
 
-    days: Literal[7, 14, 21, 28] = 7
+    days: Literal[7, 14, 30, 60] = 7
 
 
 class InvitationCreated(BaseModel):

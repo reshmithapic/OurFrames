@@ -2,10 +2,11 @@
 
 import { useCallback, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Loader2, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
 import { JoinSteps } from "@/components/trips/JoinSteps";
-import { ErrorNotice } from "@/components/ui/Card";
+import { Card, ErrorNotice } from "@/components/ui/Card";
+import { Spinner } from "@/components/ui/Spinner";
 import { useAsync } from "@/hooks/useAsync";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
@@ -36,32 +37,28 @@ export default function JoinPage() {
   const invalid = error instanceof ApiError && error.status === 404;
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12">
+    <div className="flex flex-1 flex-col items-center justify-center gap-8 px-6 py-12">
       <Logo />
-      <div className="relative w-full max-w-sm">
-       <div aria-hidden className="absolute inset-0 -rotate-3 rounded-3xl bg-brand-200/70" />
-       <div aria-hidden className="absolute inset-0 rotate-2 rounded-3xl bg-sage-100" />
-       <div className="relative rounded-3xl border border-stone-200/70 bg-white p-7 text-center shadow-lift">
+      <Card className="w-full max-w-sm text-center">
         {loading || authLoading ? (
-          <div role="status" className="flex justify-center py-6 text-stone-500">
-            <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-            <span className="sr-only">Loading…</span>
+          <div className="flex justify-center py-6">
+            <Spinner className="h-6 w-6" />
           </div>
         ) : invalid ? (
           <>
-            <h1 className="font-display text-2xl font-semibold text-stone-900">Link not valid</h1>
-            <p className="mt-2 text-sm text-stone-600">This invitation link is invalid or has expired. Ask the organizer for a new one.</p>
+            <h1 className="text-2xl font-extrabold tracking-tight text-ink">Link not valid</h1>
+            <p className="mt-2 text-sm font-medium text-ink-muted">This invitation link is invalid or has expired. Ask the organizer for a new one.</p>
           </>
         ) : error ? (
           <ErrorNotice message={error.message} />
         ) : preview ? (
-          <div className="space-y-4">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 text-brand-700">
-              <MapPin className="h-6 w-6" aria-hidden />
+          <div className="space-y-5">
+            <span className="raised-sm mx-auto flex h-14 w-14 items-center justify-center rounded-full text-accent">
+              <MapPin className="h-6 w-6" strokeWidth={2} aria-hidden />
             </span>
             <div>
-              <p className="text-sm text-stone-600">{preview.organizer_name} invited you to</p>
-              <h1 className="mt-1 font-display text-2xl font-semibold text-stone-900">{preview.trip_title}</h1>
+              <p className="text-sm font-medium text-ink-muted">{preview.organizer_name} invited you to</p>
+              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">{preview.trip_title}</h1>
             </div>
             <JoinSteps
               alreadyMember={preview.already_member}
@@ -71,8 +68,7 @@ export default function JoinPage() {
             />
           </div>
         ) : null}
-       </div>
-      </div>
+      </Card>
     </div>
   );
 }

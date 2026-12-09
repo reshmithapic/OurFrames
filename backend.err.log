@@ -1,0 +1,6 @@
+INFO:     Started server process [4744]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+[ WARN:0@153.911] global net_impl_backend.cpp:388 setPreferableTarget Targets are not supported by the new graph engine for now
+[ WARN:0@154.088] global net_impl_backend.cpp:388 setPreferableTarget Targets are not supported by the new graph engine for now

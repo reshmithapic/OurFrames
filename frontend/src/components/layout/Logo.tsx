@@ -1,14 +1,12 @@
 import Link from "next/link";
+import { Frame } from "lucide-react";
 
-/** Two overlapping photo frames: the mark for "every memory, one place". */
-export function LogoMark({ className = "h-9 w-9" }: { className?: string }) {
+/** Raised tile with an accent frame icon: the mark for "every memory, one place". */
+export function LogoMark({ className = "h-11 w-11" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 36 36" className={className} aria-hidden>
-      <rect x="2" y="9" width="20" height="20" rx="5" transform="rotate(-8 12 19)" fill="#fbcaa9" />
-      <rect x="12" y="5" width="21" height="21" rx="5" transform="rotate(7 22 15)" fill="#d4552b" />
-      <circle cx="21.5" cy="13.5" r="3.2" fill="#fff3ee" />
-      <path d="M15 24c1.2-3.6 3.6-5 6.5-5s5.3 1.4 6.5 5" fill="#fff3ee" />
-    </svg>
+    <span className={`raised-sm flex items-center justify-center rounded-2xl text-accent ${className}`}>
+      <Frame className="h-6 w-6" strokeWidth={2} aria-hidden />
+    </span>
   );
 }
 
@@ -17,13 +15,13 @@ export function Logo({ href = "/" }: { href?: string | null }) {
   const content = (
     <>
       <LogoMark />
-      <span className="font-display text-xl font-semibold tracking-tight">OurFrames</span>
+      <span className="text-xl font-extrabold tracking-tight">OurFrames</span>
     </>
   );
   return href === null ? (
-    <div className="flex items-center gap-2 text-stone-900">{content}</div>
+    <div className="flex items-center gap-3 text-ink">{content}</div>
   ) : (
-    <Link href={href} className="flex items-center gap-2 text-stone-900">
+    <Link href={href} className="flex items-center gap-3 rounded-2xl text-ink">
       {content}
     </Link>
   );

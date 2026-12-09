@@ -33,7 +33,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-stone-900/50 p-4 sm:items-center" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/40 p-4 sm:items-center" onMouseDown={onClose}>
       <div
         ref={panelRef}
         role="dialog"
@@ -41,14 +41,14 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
         aria-labelledby={titleId}
         tabIndex={-1}
         onMouseDown={(event) => event.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-lift focus:outline-none"
+        className="raised w-full max-w-lg rounded-card p-7 focus:outline-none"
       >
         <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 id={titleId} className="font-display text-xl font-semibold text-stone-900">
+          <h2 id={titleId} className="text-xl font-extrabold tracking-tight text-ink">
             {title}
           </h2>
-          <button onClick={onClose} aria-label="Close" className="rounded p-1 text-stone-500 hover:bg-stone-100">
-            <X className="h-5 w-5" aria-hidden />
+          <button onClick={onClose} aria-label="Close" className="raised-sm flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition-shadow hover:text-accent active:shadow-pressed">
+            <X className="h-5 w-5" strokeWidth={2} aria-hidden />
           </button>
         </div>
         {children}
@@ -71,7 +71,7 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({ open, title, message, confirmLabel, loading, onConfirm, onCancel }: ConfirmDialogProps) {
   return (
     <Modal open={open} title={title} onClose={onCancel}>
-      <p className="text-sm text-stone-600">{message}</p>
+      <p className="text-sm font-medium text-ink-muted">{message}</p>
       <div className="mt-6 flex justify-end gap-3">
         <Button variant="secondary" onClick={onCancel} disabled={loading}>
           Cancel

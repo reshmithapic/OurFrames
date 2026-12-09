@@ -52,7 +52,7 @@ def test_invitation_expiry_choices(client, trip):
         return round(delta.total_seconds() / 86400)
 
     assert days_left({}) == 7
-    for d in (14, 21, 28):
+    for d in (14, 30, 60):
         assert days_left({"days": d}) == d
     assert client.post(f"/api/trips/{trip}/invitations", json={"days": 10}).status_code == 422
 

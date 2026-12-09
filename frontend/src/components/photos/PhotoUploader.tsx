@@ -2,8 +2,10 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
-import { CircleAlert, UploadCloud } from "lucide-react";
+import { CircleAlert, Loader2, UploadCloud } from "lucide-react";
 import { ACCEPTED_TYPES, ACCEPT_ATTRIBUTE, MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@/constants/limits";
+import { Button } from "@/components/ui/Button";
+import { Progress } from "@/components/ui/Progress";
 import { photoService } from "@/services/photos";
 
 type Status = "queued" | "uploading" | "uploaded" | "duplicate" | "rejected" | "error";
@@ -19,7 +21,7 @@ interface QueueItem {
 const FINISHED: Status[] = ["uploaded", "duplicate", "rejected", "error"];
 
 /** Drag photos onto the box (or pick them); they upload into `folderId`, or the event's top level when it is undefined. */
-export function PhotoUploader({ tripId, folderId, onUploaded }: { tripId: string; folderId?: string; onUploaded: () => void }) {
+export function PhotoUploader({ tripId, folderId, onUploaded }: { tripId: string; folderId?: string; /** Called once a batch finishes with at least one new photo; gets how many were uploaded. */ onUploaded: (count: number) => void }) {
   const [items, setItems] = useState<QueueItem[]>([]);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -34,7 +36,7 @@ export function PhotoUploader({ tripId, folderId, onUploaded }: { tripId: string
   const run = useCallback(async () => {
     if (runningRef.current) return;
     runningRef.current = true;
-    let uploadedAny = false;
+    let uploadedCount = 0;
     while (queueRef.current.length > 0) {
       const id = queueRef.current.shift() as string;
       const file = filesRef.current.get(id);
@@ -43,7 +45,7 @@ export function PhotoUploader({ tripId, folderId, onUploaded }: { tripId: string
       try {
         const result = await photoService.upload(tripId, file, (fraction) => patch(id, { progress: fraction }), folderId);
         patch(id, { status: result.status, progress: 1, message: result.error ?? undefined });
-        if (result.status === "uploaded") uploadedAny = true;
+        if (result.status === "uploaded") uploadedCount += 1;
       } catch (error) {
         patch(id, { status: "error", message: error instanceof Error ? error.message : "Upload failed" });
       } finally {
@@ -51,7 +53,7 @@ export function PhotoUploader({ tripId, folderId, onUploaded }: { tripId: string
       }
     }
     runningRef.current = false;
-    if (uploadedAny) onUploaded();
+    if (uploadedCount > 0) onUploaded(uploadedCount);
   }, [tripId, folderId, onUploaded, patch]);
 
   const addFiles = useCallback(
@@ -98,6 +100,7 @@ export function PhotoUploader({ tripId, folderId, onUploaded }: { tripId: string
 
   const finished = items.filter((i) => FINISHED.includes(i.status)).length;
   const percent = items.length === 0 ? 0 : Math.round(((finished + items.filter((i) => i.status === "uploading").reduce((sum, i) => sum + i.progress, 0)) / items.length) * 100);
+  const uploading = items.some((i) => !FINISHED.includes(i.status));
   const summary = {
     uploaded: items.filter((i) => i.status === "uploaded").length,
     duplicate: items.filter((i) => i.status === "duplicate").length,
@@ -105,7 +108,7 @@ export function PhotoUploader({ tripId, folderId, onUploaded }: { tripId: string
   };
 
   return (
-    <section aria-label="Upload photos" className="space-y-3">
+    <section aria-label="Upload photos" className="space-y-4">
       <div
         onDragOver={(event) => {
           event.preventDefault();
@@ -113,44 +116,38 @@ export function PhotoUploader({ tripId, folderId, onUploaded }: { tripId: string
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        className={`flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-colors ${
-          dragging ? "border-brand-500 bg-brand-50" : "border-brand-200 bg-white/70"
-        }`}
+        className={`inset flex flex-col items-center gap-3 rounded-[22px] px-6 py-9 text-center transition-[box-shadow,outline-color] duration-200 ${dragging ? "outline outline-[3px] outline-offset-[-3px] outline-accent" : ""}`}
       >
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-100 text-brand-600"><UploadCloud className="h-7 w-7" aria-hidden /></span>
-        <p className="text-sm text-stone-700">Drag photos here, or</p>
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-        >
-          Choose photos
-        </button>
+        <span className="raised-sm flex h-16 w-16 items-center justify-center rounded-full text-accent">
+          {uploading ? <Loader2 className="h-7 w-7 animate-spin" strokeWidth={2} aria-hidden /> : <UploadCloud className="h-7 w-7" strokeWidth={2} aria-hidden />}
+        </span>
+        <p className="text-sm font-semibold text-ink">Drag photos here, or</p>
+        <Button type="button" onClick={() => inputRef.current?.click()}>
+          {uploading ? "Sending…" : "Choose photos"}
+        </Button>
         <input ref={inputRef} type="file" multiple accept={ACCEPT_ATTRIBUTE} onChange={onPick} className="sr-only" aria-label="Choose photos to upload" tabIndex={-1} />
-        <p className="text-xs text-stone-500">JPG, PNG or WEBP · up to {MAX_UPLOAD_MB} MB each · duplicates are skipped automatically</p>
-      </div>
+        <p className="text-xs font-medium text-ink-muted">JPG, PNG or WEBP · up to {MAX_UPLOAD_MB} MB each · duplicates are skipped automatically</p>
 
-      {items.length > 0 && (
-        <div className="space-y-2 rounded-2xl border border-stone-200/70 bg-white p-4 shadow-soft">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm" aria-live="polite">
-            <span className="text-stone-700">
-              {finished < items.length ? `Uploading ${finished + 1} of ${items.length}…` : "Upload complete"}
-              {summary.uploaded > 0 && finished === items.length && ` · ${summary.uploaded} uploaded`}
-              {summary.duplicate > 0 && ` · ${summary.duplicate} duplicate${summary.duplicate === 1 ? "" : "s"} skipped`}
-              {summary.failed > 0 && ` · ${summary.failed} failed`}
-            </span>
-            <span className="font-medium text-stone-900">{percent}%</span>
+        {items.length > 0 && (
+          <div className="mt-2 w-full max-w-[520px] space-y-2 text-left">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm" aria-live="polite">
+              <span className="font-semibold text-ink-muted">
+                {finished < items.length ? `Uploading ${finished + 1} of ${items.length}` : "Upload complete"}
+                {summary.uploaded > 0 && finished === items.length && ` · ${summary.uploaded} uploaded`}
+                {summary.duplicate > 0 && ` · ${summary.duplicate} duplicate${summary.duplicate === 1 ? "" : "s"} skipped`}
+                {summary.failed > 0 && ` · ${summary.failed} failed`}
+              </span>
+              <span className="font-extrabold text-ink">{percent}%</span>
+            </div>
+            <Progress value={percent} label="Upload progress" />
+            {items.filter((i) => i.status === "rejected" || i.status === "error").map((item) => (
+              <p key={item.id} className="flex items-center gap-1.5 text-xs font-semibold text-danger">
+                <CircleAlert className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden /> {item.name}: {item.message ?? "Failed"}
+              </p>
+            ))}
           </div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-stone-200" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Upload progress">
-            <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${percent}%` }} />
-          </div>
-          {items.filter((i) => i.status === "rejected" || i.status === "error").map((item) => (
-            <p key={item.id} className="flex items-center gap-1.5 text-xs text-red-700">
-              <CircleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden /> {item.name}: {item.message ?? "Failed"}
-            </p>
-          ))}
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }

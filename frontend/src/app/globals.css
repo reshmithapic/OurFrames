@@ -3,33 +3,26 @@
 @tailwind utilities;
 
 @layer base {
-  /* Native controls (checkboxes, file pickers, focus rings, text caret) follow the brand colour instead of browser blue. */
-  :root { accent-color: #d4552b; caret-color: #d4552b; }
-  :focus-visible { outline-color: #d4552b; }
-  a { -webkit-tap-highlight-color: rgb(212 85 43 / 0.15); }
+  html { background-color: theme("colors.bg.DEFAULT"); }
+  /* Native controls follow the accent instead of browser blue. */
+  :root { accent-color: theme("colors.accent.DEFAULT"); caret-color: theme("colors.accent.DEFAULT"); }
+  :focus-visible { outline: 3px solid theme("colors.accent.DEFAULT"); outline-offset: 3px; }
+  a { -webkit-tap-highlight-color: transparent; }
+  ::selection { background: theme("colors.accent.soft"); }
 }
 
-:root {
-  --background: #fbf6ee;
-  --foreground: #2a211b;
-}
-
-body {
-  color: var(--foreground);
-  background-color: var(--background);
-  background-image:
-    radial-gradient(60rem 30rem at 85% -10%, rgb(251 202 169 / 0.35), transparent 60%),
-    radial-gradient(50rem 28rem at -10% 0%, rgb(227 234 219 / 0.6), transparent 55%);
-  background-attachment: fixed;
-}
-
-::selection {
-  background: #fbcaa9;
+/* Elevation: surfaces share the page colour, depth comes only from these shadows. */
+@layer components {
+  .raised { background-color: theme("colors.bg.DEFAULT"); box-shadow: theme("boxShadow.raised"); }
+  .raised-sm { background-color: theme("colors.bg.DEFAULT"); box-shadow: theme("boxShadow.raised-sm"); }
+  .inset { background-color: theme("colors.bg.inset"); box-shadow: theme("boxShadow.inset"); }
+  .pressed { box-shadow: theme("boxShadow.pressed"); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

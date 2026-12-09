@@ -35,19 +35,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0">
+      <div aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-3 px-4 sm:px-0">
         {items.map((item) => (
           <div
             key={item.id}
             role={item.kind === "error" ? "alert" : "status"}
-            className="pointer-events-auto flex items-start gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm shadow-lift"
+            className="raised-sm pointer-events-auto flex animate-fade-in items-center gap-3 rounded-[14px] px-4 py-3 text-sm font-bold text-ink"
           >
-            {item.kind === "success" ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
-            ) : (
-              <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden />
-            )}
-            <span className="text-stone-800">{item.message}</span>
+            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white ${item.kind === "success" ? "bg-accent" : "bg-danger"}`}>
+              {item.kind === "success" ? <CheckCircle2 className="h-4 w-4" strokeWidth={2} aria-hidden /> : <CircleAlert className="h-4 w-4" strokeWidth={2} aria-hidden />}
+            </span>
+            <span>{item.message}</span>
           </div>
         ))}
       </div>

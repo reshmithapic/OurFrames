@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { buttonClasses } from "@/components/ui/Button";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { EventCreator } from "@/components/trips/EventCreator";
 import { useToast } from "@/components/ui/Toast";
 import { folderService } from "@/services/folders";
@@ -29,13 +31,16 @@ export default function NewTripPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm text-stone-600 hover:text-stone-900">
-        <ArrowLeft className="h-4 w-4" aria-hidden /> Back to dashboard
-      </Link>
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-center gap-4">
+        <Link href="/dashboard" className={buttonClasses({ variant: "secondary" })}>
+          <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden /> Back to dashboard
+        </Link>
+        <Breadcrumbs items={[{ label: "Events", href: "/dashboard" }, { label: "New event" }]} />
+      </div>
       <div>
-        <h1 className="font-display text-3xl font-semibold text-stone-900">Create an event folder</h1>
-        <p className="mt-1 text-stone-600">Name it, optionally set up sub-folders, then drag in your photos.</p>
+        <h1 className="text-[32px] font-extrabold tracking-tight text-ink sm:text-[40px]">Create an event folder</h1>
+        <p className="mt-1 font-medium text-ink-muted">Name it, optionally set up sub-folders, then drag in your photos.</p>
       </div>
       <EventCreator onCreate={create} onCancel={() => router.push("/dashboard")} />
     </div>

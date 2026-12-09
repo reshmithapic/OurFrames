@@ -4,8 +4,10 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { PublicLoginLink } from "@/components/trips/PublicLoginLink";
 import { AuthCard } from "@/components/layout/AuthCard";
 import { Button } from "@/components/ui/Button";
+import { ErrorNotice } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Field";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
@@ -38,21 +40,20 @@ export default function LoginPage() {
       <form onSubmit={onSubmit} className="space-y-4">
         <Input label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Input label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        {error && (
-          <p role="alert" className="text-sm text-red-700">
-            {error}
-          </p>
-        )}
+        {error && <ErrorNotice message={error} />}
         <Button type="submit" loading={busy} className="w-full">
           Sign in
         </Button>
       </form>
-      <p className="mt-5 text-center text-sm text-stone-600">
+      <p className="mt-5 text-center text-sm font-medium text-ink-muted">
         New here?{" "}
-        <Link href={`/register${nextQuery}`} className="font-medium text-brand-600 hover:underline">
+        <Link href={`/register${nextQuery}`} className="font-bold text-accent underline-offset-2 hover:underline">
           Create an account
         </Link>
       </p>
+      <div className="mt-6">
+        <PublicLoginLink />
+      </div>
     </AuthCard>
   );
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
+import { ErrorNotice } from "@/components/ui/Card";
 import { Input, Textarea } from "@/components/ui/Field";
 import { ApiError } from "@/lib/api";
 import type { TripInput } from "@/types/api";
@@ -44,18 +45,14 @@ export function TripForm({ initial, submitLabel, onSubmit, onCancel }: TripFormP
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
       <Input label="Trip name" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Goa Trip" required autoFocus />
       <Textarea label="Description (optional)" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} placeholder="Who's coming, where you're staying…" />
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Start date (optional)" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
         <Input label="End date (optional)" type="date" value={endDate} min={startDate || undefined} onChange={(e) => setEndDate(e.target.value)} />
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNotice message={error} />}
       <div className="flex justify-end gap-3">
         {onCancel && (
           <Button type="button" variant="secondary" onClick={onCancel} disabled={saving}>
