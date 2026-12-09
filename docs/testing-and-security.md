@@ -57,7 +57,7 @@ Checked, with how:
 
 | Area | Result |
 |---|---|
-| Authentication | Argon2id hashes; no account enumeration (same message, equal work); rate limits on login/register; signed session cookie (httpOnly, SameSite=Lax); forged/unsigned tokens rejected (tested) |
+| Authentication | Organizers: Argon2id hashes; no account enumeration (same message, equal work); rate limits on login/register; signed session cookie (httpOnly, SameSite=Lax); forged/unsigned tokens just become a new guest, never another user (tested). Guests (invite-link joiners, phone-verified) have no password and cannot sign in. Access depends on trip membership |
 | Authorization | Every route needs a session unless on an explicit public list (tested for all routes); trip data returns 404 to outsiders; one function decides photo visibility (`can_view_photo`) |
 | CSRF | Origin allow-list on all writes plus SameSite=Lax (tested) |
 | Biometric data | Embeddings and scores are never in any API response (tested) and never logged; selfie images are not stored; consent is versioned and recorded; withdrawing deletes templates, matches and favourites; organizer sees only "has selfie" |

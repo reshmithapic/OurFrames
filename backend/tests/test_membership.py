@@ -44,6 +44,19 @@ def consent(c, trip, version=NOTICE_VERSION):
 
 # ---- invitations -------------------------------------------------------------------------------
 
+def test_invitation_expiry_choices(client, trip):
+    def days_left(body):
+        r = client.post(f"/api/trips/{trip}/invitations", json=body)
+        assert r.status_code == 201
+        delta = datetime.fromisoformat(r.json()["expires_at"].replace("Z", "+00:00")) - datetime.now(timezone.utc)
+        return round(delta.total_seconds() / 86400)
+
+    assert days_left({}) == 7
+    for d in (14, 21, 28):
+        assert days_left({"days": d}) == d
+    assert client.post(f"/api/trips/{trip}/invitations", json={"days": 10}).status_code == 422
+
+
 def test_only_organizer_manages_invitations(client, trip, db_session):
     b = bob(db_session)
     assert b.post(f"/api/trips/{trip}/invitations").status_code == 404  # not a member: existence hidden
@@ -79,9 +92,15 @@ def test_join_flow_and_double_join_is_harmless(client, trip, db_session):
     assert b.get(f"/api/trips/{trip}").json()["my_role"] == "member"
 
 
-def test_accept_requires_login(client, trip, db_session):
+def test_accept_needs_a_verified_phone(client, trip, db_session):
     token = invite(client, trip)["token"]
-    assert make_client(db_session).post(f"/api/invitations/{token}/accept").status_code == 401
+    guest = make_client(db_session)
+    assert guest.post(f"/api/invitations/{token}/accept").status_code == 403
+    guest.put("/api/auth/me", json={"name": "Zed", "phone": "9876543210"})
+    assert guest.post(f"/api/invitations/{token}/accept").status_code == 403
+    assert guest.post("/api/auth/otp/verify", json={"code": "000000"}).status_code == 422
+    assert guest.post("/api/auth/otp/verify", json={"code": "123456"}).json()["phone_verified"] is True
+    assert guest.post(f"/api/invitations/{token}/accept").status_code == 200
 
 
 def test_bad_expired_and_revoked_links_look_identical(client, trip, db_session):

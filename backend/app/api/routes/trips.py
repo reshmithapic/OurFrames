@@ -3,7 +3,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import TripAccess, get_current_user, get_trip_access, require_organizer
+from app.api.deps import TripAccess, get_current_user, get_trip_access, require_account, require_organizer
 from app.database.session import get_db
 from app.models.user import User
 from app.schemas.trip import DashboardStats, TripCreate, TripDetail, TripOut, TripUpdate
@@ -26,7 +26,7 @@ def dashboard(user: User = Depends(get_current_user), db: Session = Depends(get_
 
 
 @router.post("/trips", response_model=TripOut, status_code=status.HTTP_201_CREATED)
-def create_trip(data: TripCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def create_trip(data: TripCreate, user: User = Depends(require_account), db: Session = Depends(get_db)):
     return trip_service.create_trip(db, user, data)
 
 

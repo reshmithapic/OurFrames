@@ -77,3 +77,15 @@ Windows Application Control on the development machine blocks unsigned native fi
 - **pgvector** — `vector.dll` is blocked, so it is not used (see README).
 
 On an unrestricted machine none of this is required.
+
+
+## 4. Public link and QR (Cloudflare quick tunnel)
+
+```powershell
+winget install --id Cloudflare.cloudflared -e
+cloudflared tunnel --url http://localhost:3000 --metrics 127.0.0.1:20241 --no-autoupdate
+```
+
+The backend reads the tunnel's `https://<random>.trycloudflare.com` address from the metrics port (`/api/public-url`), so
+the share panel shows a public link and QR code. The address changes every time cloudflared restarts. Phone
+verification uses the fixed code `123456` (`STATIC_OTP`) until an SMS provider is added.

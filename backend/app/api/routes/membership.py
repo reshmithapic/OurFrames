@@ -1,17 +1,18 @@
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, File, HTTPException, Request, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.ai.face_engine import FaceEngine
 from app.api.ai_deps import get_face_engine, get_session_factory
-from app.api.deps import TripAccess, get_current_user, get_trip_access, require_organizer
+from app.api.deps import TripAccess, get_current_user, get_trip_access, read_existing_user, require_organizer
 from app.core.config import get_settings
 from app.core.limiter import limiter
 from app.database.session import get_db
 from app.models.trip import Trip
 from app.models.user import User
 from app.schemas.membership import (
+    InvitationCreate,
     ConsentIn,
     FaceStatus,
     InvitationCreated,
@@ -43,10 +44,11 @@ def _invalid_link() -> HTTPException:
 def create_invitation(
     request: Request,
     access: TripAccess = Depends(require_organizer),
+    data: InvitationCreate | None = Body(default=None),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return svc.create_invitation(db, user, access.trip)
+    return svc.create_invitation(db, user, access.trip, data.days if data else None)
 
 
 @router.get("/trips/{trip_id}/invitations", response_model=list[InvitationOut])
@@ -70,23 +72,16 @@ def revoke_invitation(
 @router.get("/invitations/{token}", response_model=InvitationPreview)
 @limiter.limit("30/minute")
 def preview_invitation(request: Request, token: str, db: Session = Depends(get_db)):
-    """Public (the invitee may not have an account yet). Reveals only the trip title and organizer name."""
+    """Public. Reveals only the trip title and organizer name."""
     inv = svc.find_valid_invitation(db, token)
     if inv is None:
         raise _invalid_link()
     trip = db.get(Trip, inv.trip_id)
     already = False
-    user = _optional_user(request, db)
+    user = read_existing_user(request, db)
     if user is not None:
         already = svc.is_member(db, inv.trip_id, user.id)
     return InvitationPreview(trip_title=trip.title, organizer_name=db.get(User, trip.organizer_id).name, already_member=already)
-
-
-def _optional_user(request: Request, db: Session) -> User | None:
-    try:
-        return get_current_user(request, db)
-    except HTTPException:
-        return None
 
 
 @router.post("/invitations/{token}/accept", response_model=JoinResult)
@@ -95,6 +90,8 @@ def accept_invitation(request: Request, token: str, user: User = Depends(get_cur
     inv = svc.find_valid_invitation(db, token)
     if inv is None:
         raise _invalid_link()
+    if user.phone_verified_at is None and not svc.is_member(db, inv.trip_id, user.id):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Verify your phone number to join")
     already = svc.accept_invitation(db, user, inv)
     return JoinResult(trip_id=inv.trip_id, already_member=already)
 

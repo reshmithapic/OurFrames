@@ -56,18 +56,18 @@ def _status(inv: TripInvitation, now: datetime) -> str:
 
 # ---- invitations -------------------------------------------------------------------------------
 
-def create_invitation(db: Session, user: User, trip: Trip) -> InvitationCreated:
-    token = secrets.token_urlsafe(32)
+def create_invitation(db: Session, user: User, trip: Trip, days: int | None = None) -> InvitationCreated:
+    token = secrets.token_urlsafe(9)  # 12 characters (72 bits): short for sharing, rate-limited, expires
     inv = TripInvitation(
         trip_id=trip.id,
         created_by=user.id,
         token_hash=_hash(token),
-        expires_at=datetime.now(timezone.utc) + timedelta(days=get_settings().invite_days),
+        expires_at=datetime.now(timezone.utc) + timedelta(days=days or get_settings().invite_days),
     )
     db.add(inv)
     audit_service.record(db, "invitation.created", user_id=user.id, trip_id=trip.id)
     db.commit()
-    return InvitationCreated(id=inv.id, token=token, join_path=f"/join/{token}", expires_at=inv.expires_at)
+    return InvitationCreated(id=inv.id, token=token, join_path=f"/photos/{token}", expires_at=inv.expires_at)
 
 
 def list_invitations(db: Session, trip_id: uuid.UUID) -> list[InvitationOut]:
@@ -180,7 +180,9 @@ def register_selfie(db: Session, engine: FaceEngine, user: User, member: TripMem
         raise MembershipError(str(exc), 503) from exc
     if not faces:
         raise MembershipError("No face found. Face the camera in good light and try again.")
-    if len(faces) > 1:
+    faces = sorted(faces, key=lambda f: f.bbox.x2 - f.bbox.x1, reverse=True)
+    # Someone small in the background is fine; two similarly sized faces is ambiguous.
+    if len(faces) > 1 and (faces[1].bbox.x2 - faces[1].bbox.x1) > 0.6 * (faces[0].bbox.x2 - faces[0].bbox.x1):
         raise MembershipError("More than one face found. Make sure only you are in the picture.")
     face = faces[0]
     face_px = (face.bbox.x2 - face.bbox.x1) * processed.width

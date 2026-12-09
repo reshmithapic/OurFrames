@@ -9,8 +9,10 @@ import type { User } from "@/types/api";
 interface AuthState {
   user: User | null;
   loading: boolean;
+  setUser: (user: User) => void;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
+  /** Signs out and becomes a fresh guest. */
   logout: () => Promise<void>;
 }
 
@@ -46,10 +48,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await authService.logout();
-    setUser(null);
+    setUser(await authService.me()); // the next visitor on this browser is a new guest
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, register, logout }), [user, loading, login, register, logout]);
+  const value = useMemo(() => ({ user, loading, setUser, login, register, logout }), [user, loading, login, register, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

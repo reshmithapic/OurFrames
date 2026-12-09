@@ -36,6 +36,7 @@ def to_trip_out(trip: Trip, my_role: str, member_count: int, photo_count: int = 
         my_role=my_role,  # type: ignore[arg-type]
         member_count=member_count,
         photo_count=photo_count,
+        has_banner=trip.banner_type is not None,
         created_at=trip.created_at,
     )
 

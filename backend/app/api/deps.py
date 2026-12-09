@@ -1,11 +1,11 @@
 import uuid
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.security import read_session_token
+from app.core.security import GUEST_PASSWORD_HASH, create_session_token, read_session_token
 from app.database.session import get_db
 from app.models.photo import Photo
 from app.models.photo_match import PhotoMatch
@@ -15,12 +15,38 @@ from app.models.user import User
 from app.services import scan_gate
 
 
-def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
+def read_existing_user(request: Request, db: Session) -> User | None:
+    """The guest this browser already is, or None. Never creates one."""
     token = request.cookies.get(get_settings().session_cookie_name)
     user_id = read_session_token(token) if token else None
-    user = db.get(User, user_id) if user_id else None
+    return db.get(User, user_id) if user_id else None
+
+
+def get_current_user(request: Request, response: Response, db: Session = Depends(get_db)) -> User:
+    """No login: each browser is a guest. The first request creates a guest user and remembers it in a cookie."""
+    settings = get_settings()
+    user = read_existing_user(request, db)
     if user is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
+        guest_id = uuid.uuid4()
+        user = User(id=guest_id, name="Guest", email=f"guest-{guest_id}@guest.local", password_hash=GUEST_PASSWORD_HASH)
+        db.add(user)
+        db.commit()
+        response.set_cookie(
+            key=settings.session_cookie_name,
+            value=create_session_token(user.id),
+            max_age=settings.session_hours * 3600,
+            httponly=True,
+            secure=settings.cookie_secure,
+            samesite="lax",
+            path="/",
+        )
+    return user
+
+
+def require_account(user: User = Depends(get_current_user)) -> User:
+    """Organizer actions need a real account (email + password); people who joined through a link are guests."""
+    if user.password_hash == GUEST_PASSWORD_HASH:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in to continue")
     return user
 
 

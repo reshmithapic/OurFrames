@@ -2,7 +2,7 @@ import { api } from "@/lib/api";
 import type { FaceStatus, InvitationCreated, InvitationInfo, InvitationPreview, JoinResult } from "@/types/api";
 
 export const membershipService = {
-  createInvitation: (tripId: string) => api<InvitationCreated>(`/trips/${tripId}/invitations`, { method: "POST" }),
+  createInvitation: (tripId: string, days = 7) => api<InvitationCreated>(`/trips/${tripId}/invitations`, { method: "POST", json: { days } }),
   listInvitations: (tripId: string) => api<InvitationInfo[]>(`/trips/${tripId}/invitations`),
   revokeInvitation: (tripId: string, id: string) => api<void>(`/trips/${tripId}/invitations/${id}`, { method: "DELETE" }),
 

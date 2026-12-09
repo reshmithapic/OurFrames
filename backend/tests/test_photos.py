@@ -211,11 +211,11 @@ def _other_user(email="b@example.com", name="Bob") -> TestClient:
     return c
 
 
-def test_unauthenticated_access_is_rejected(client, trip):
+def test_non_member_guest_access_is_rejected(client, trip):
     anon = TestClient(app)
-    assert anon.get(f"/api/trips/{trip}/photos").status_code == 401
-    assert anon.post(f"/api/trips/{trip}/photos", files=[("files", ("a.png", make_image(), "image/png"))]).status_code == 401
-    assert anon.get(f"/api/photos/{uuid.uuid4()}/image").status_code == 401
+    assert anon.get(f"/api/trips/{trip}/photos").status_code == 404
+    assert anon.post(f"/api/trips/{trip}/photos", files=[("files", ("a.png", make_image(), "image/png"))]).status_code == 404
+    assert anon.get(f"/api/photos/{uuid.uuid4()}/image").status_code == 404
 
 
 def test_outsider_cannot_list_upload_view_or_delete(client, trip):
@@ -231,7 +231,7 @@ def test_outsider_cannot_list_upload_view_or_delete(client, trip):
 def test_member_cannot_upload_and_cannot_see_the_album_yet(client, trip, db_session):
     photo = upload(client, trip, [("a.png", make_image("PNG"), "image/png")]).json()["results"][0]["photo"]
     member = _other_user()
-    bob = db_session.scalar(select(User).where(User.email == "b@example.com"))
+    bob = db_session.scalar(select(User).where(User.name == "Bob"))
     db_session.add(TripMember(trip_id=uuid.UUID(trip), user_id=bob.id, role="member"))
     db_session.commit()
 
@@ -241,3 +241,18 @@ def test_member_cannot_upload_and_cannot_see_the_album_yet(client, trip, db_sess
     assert member.get(photo["image_url"]).status_code == 404
     assert member.delete(f"/api/photos/{photo['id']}").status_code == 404
     assert member.get(f"/api/trips/{trip}").json()["photo_count"] == 0
+
+
+def test_phone_camera_jpegs_in_mpo_format_are_accepted(client, trip):
+    """Many phone photos are JPEG files that Pillow reports as 'MPO'. They must upload like any JPG."""
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (120, 80), (10, 120, 200)).save(out, format="MPO")
+    data = out.getvalue()
+    assert data.startswith(b"\xff\xd8\xff")
+    r = upload(client, trip, [("IMG_2778.JPG", data, "image/jpeg")])
+    assert r.status_code == 200 and r.json()["uploaded"] == 1, r.json()
+    assert r.json()["results"][0]["photo"]["content_type"] == "image/jpeg"

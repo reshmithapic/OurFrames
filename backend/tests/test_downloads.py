@@ -64,7 +64,7 @@ def test_organizer_downloads_whole_album_members_cannot(client, trip, fake_engin
 def test_outsiders_and_anonymous_get_nothing(client, trip, fake_engine, db_session):
     setup(client, trip, fake_engine, db_session)
     eve = make_client(db_session)
-    assert make_client(db_session).get(f"/api/trips/{trip}/photos/download").status_code == 401
+    assert make_client(db_session).get(f"/api/trips/{trip}/photos/download").status_code == 404
     register(eve, email="eve@example.com", name="Eve")
     for url in (f"/api/trips/{trip}/photos/download", f"/api/trips/{trip}/me/photos/download"):
         assert eve.get(url).status_code == 404

@@ -1,7 +1,7 @@
 # API documentation
 
 Base path: `/api`. Interactive docs (Swagger UI): `http://127.0.0.1:8000/docs`.
-Auth: an httpOnly session cookie (`ourframes_session`) set by register/login.
+Auth: organizers (who create events and upload photos) register / sign in with email + password. Everyone else (people who join through an invite link) is a guest: no account, remembered by an httpOnly cookie (`ourframes_session`) created on the browser's first request. `POST /trips` needs an account (401 for guests).
 Errors are JSON `{"detail": "..."}`; validation errors (422) return a list under `detail`.
 Authorization failures on trip/photo resources return **404** for non-members (existence is not leaked)
 and **403** when a member lacks the organizer role.
@@ -10,10 +10,20 @@ and **403** when a member lacks the organizer role.
 
 | Method | Path | Purpose | Notes |
 |---|---|---|---|
-| POST | `/auth/register` | Create account, sign in | Body `{name, email, password(8–128)}` → 201 `User`; 409 duplicate email; 422 invalid. Rate limit 10/min |
-| POST | `/auth/login` | Sign in | Body `{email, password}` → 200 `User`; 401 same message for unknown email and wrong password. 10/min |
-| POST | `/auth/logout` | Clear session | 204 |
-| GET | `/auth/me` | Current user | 200 `User`; 401 |
+| POST | `/auth/register` | Create an organizer account, sign in | Body `{name, email, password(8–128)}` → 201 `User`; 409 duplicate email. A guest browser is upgraded in place (keeps its trips). 10/min |
+| POST | `/auth/login` | Sign in | Body `{email, password}` → 200; 401 same message for unknown email and wrong password. 10/min |
+| POST | `/auth/logout` | Clear the session | 204 |
+| GET | `/auth/me` | Current user (a guest is created on first call) | 200 `User` with `is_guest` |
+| PUT | `/auth/me` | Set name / email / phone | Body `{name?, email?, phone?}` → 200 `User`. Changing the phone clears its verification |
+| POST | `/auth/otp/send` | Send the phone code | 202. No SMS provider yet: the code is fixed (`STATIC_OTP`, default `123456`) |
+| POST | `/auth/otp/verify` | Verify the phone | Body `{code}` → 200 `User` (`phone_verified: true`); 422 wrong code |
+| GET | `/public-url` | Public Cloudflare tunnel address | `{url}` or `{url: null}` when no tunnel runs |
+| GET | `/trips/{id}/folders` | Folders of an event (flat list with `parent_id`) | Any member |
+| POST | `/trips/{id}/folders` | Create a folder / sub-folder | Organizer. Body `{name, parent_id?}` |
+| PUT / DELETE | `/folders/{id}` | Rename / delete (with sub-folders and photos) | Organizer |
+| PUT / GET | `/trips/{id}/banner`, `/folders/{id}/banner` | Banner image | PUT organizer (multipart `file`), GET any member |
+| POST | `/trips/{id}/photos` | Upload | Optional form field `folder_id`. `GET .../photos?folder_id=<id>\|root` filters |
+Joining through an invite link (`POST /invitations/{token}/accept`) needs a verified phone (403 otherwise).
 
 ## Trips (auth required)
 

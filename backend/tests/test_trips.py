@@ -19,10 +19,12 @@ def _create_trip(c, title="Goa Trip", **extra):
     return c.post("/api/trips", json={"title": title, **extra})
 
 
-def test_trips_require_authentication(client):
-    assert client.get("/api/trips").status_code == 401
-    assert client.post("/api/trips", json={"title": "x"}).status_code == 401
-    assert client.get("/api/dashboard").status_code == 401
+def test_creating_a_trip_needs_an_account_but_viewing_does_not(client):
+    assert client.get("/api/trips").json() == []  # a guest has simply no trips
+    assert client.get("/api/dashboard").status_code == 200
+    assert client.post("/api/trips", json={"title": "x"}).status_code == 401  # guests cannot organize
+    register(client)
+    assert client.post("/api/trips", json={"title": "x"}).status_code == 201
 
 
 def test_create_trip_makes_creator_organizer_and_member(client, db_session):
@@ -66,7 +68,7 @@ def test_member_can_view_but_not_manage_and_does_not_see_member_list(client, db_
     register(client)
     trip_id = _create_trip(client).json()["id"]
     member_client = _second_user(db_session)
-    bob = db_session.scalar(select(User).where(User.email == "b@example.com"))
+    bob = db_session.scalar(select(User).where(User.name == "Bob"))
     db_session.add(TripMember(trip_id=uuid.UUID(trip_id), user_id=bob.id, role="member"))
     db_session.commit()
 

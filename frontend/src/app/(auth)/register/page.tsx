@@ -36,7 +36,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthCard title="Create your account" subtitle="It takes a minute. No photos are shared until you choose.">
+    <AuthCard title="Create your account" subtitle="For organizers who upload photos. Friends joining through your link need no account.">
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <Input label="Your name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required />
         <Input label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />

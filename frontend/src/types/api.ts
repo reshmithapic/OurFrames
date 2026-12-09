@@ -1,7 +1,24 @@
 export interface User {
   id: string;
   name: string;
-  email: string;
+  contact_email: string | null;
+  phone: string | null;
+  phone_verified: boolean;
+  /** Joined through a link without an account. Organizers (who upload photos) have an account. */
+  is_guest: boolean;
+}
+
+export interface Folder {
+  id: string;
+  parent_id: string | null;
+  name: string;
+  photo_count: number;
+  has_banner: boolean;
+}
+
+export interface FolderList {
+  folders: Folder[];
+  root_photo_count: number;
 }
 
 export type Role = "organizer" | "member";
@@ -16,6 +33,7 @@ export interface Trip {
   my_role: Role;
   member_count: number;
   photo_count: number;
+  has_banner: boolean;
   created_at: string;
 }
 
@@ -45,6 +63,7 @@ export type ProcessingStatus = "pending" | "processing" | "done" | "failed";
 
 export interface Photo {
   id: string;
+  folder_id: string | null;
   file_name: string;
   content_type: string;
   file_size: number;

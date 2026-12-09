@@ -5,6 +5,12 @@ from typing import Literal
 from pydantic import BaseModel
 
 
+class InvitationCreate(BaseModel):
+    """How long the link works. Only these choices are offered."""
+
+    days: Literal[7, 14, 21, 28] = 7
+
+
 class InvitationCreated(BaseModel):
     id: uuid.UUID
     token: str  # shown exactly once: only its hash is stored

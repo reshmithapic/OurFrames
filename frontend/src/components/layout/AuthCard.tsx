@@ -13,7 +13,7 @@ export function AuthCard({ title, subtitle, children }: { title: string; subtitl
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && user) router.replace(afterAuthPath());
+    if (!loading && user && !user.is_guest) router.replace(afterAuthPath());
   }, [loading, user, router]);
 
   return (

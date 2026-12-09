@@ -42,17 +42,25 @@ class Settings(BaseSettings):
     face_model_dir: str = "models"
 
     # The organizer must scan their own face before the album opens (privacy: no photos shown before a scan).
-    require_scan_for_album: bool = True
+    require_scan_for_album: bool = False
 
     # Invitations and selfie registration (Phase 5)
     invite_days: int = 7
     max_selfies_per_member: int = 6  # a face scan registers up to 3 frames, so two scans fit before old ones are replaced
-    min_selfie_face_px: int = 80  # the detected face must be at least this wide, in pixels
+    min_selfie_face_px: int = 60 # the detected face must be at least this wide, in pixels
 
     # Matching (Phase 6). Cosine similarity of SFace embeddings. 0.363 is the same-person threshold documented by
     # OpenCV for SFace; the confirm threshold is a stricter, provisional value to be calibrated on real photos.
     match_uncertain_threshold: float = 0.363
     match_confirm_threshold: float = 0.50
+
+    # Phone verification has no SMS provider yet: this fixed code verifies any number.
+    static_otp: str = "123456"
+
+    # Public link sharing through a Cloudflare quick tunnel (`cloudflared tunnel --url ... --metrics 127.0.0.1:20241`).
+    tunnel_metrics_url: str = "http://127.0.0.1:20241/quicktunnel"
+    # Browser origins with these host suffixes may make state-changing requests (the tunnel's address changes each run).
+    allowed_origin_suffixes: list[str] = [".trycloudflare.com"]
 
     @property
     def max_upload_bytes(self) -> int:

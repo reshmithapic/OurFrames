@@ -23,8 +23,12 @@ export function TripCard({ trip }: { trip: Trip }) {
       href={`/trips/${trip.id}`}
       className="group block overflow-hidden rounded-2xl border border-stone-200/70 bg-white shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-lift focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
     >
-      <div className={`flex h-24 items-end bg-gradient-to-br p-4 ${coverFor(trip.id)}`}>
-        <span className="flex items-center gap-1.5 rounded-full bg-white/80 px-2.5 py-1 text-xs font-medium text-stone-800 backdrop-blur">
+      <div className={`relative flex h-32 items-end overflow-hidden bg-gradient-to-br p-4 ${coverFor(trip.id)}`}>
+        {trip.has_banner && (
+          // eslint-disable-next-line @next/next/no-img-element -- needs the session cookie
+          <img src={`/api/trips/${trip.id}/banner`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        )}
+        <span className="relative flex items-center gap-1.5 rounded-full bg-white/80 px-2.5 py-1 text-xs font-medium text-stone-800 backdrop-blur">
           <Images className="h-3.5 w-3.5" aria-hidden /> {trip.photo_count} {trip.photo_count === 1 ? "photo" : "photos"}
         </span>
       </div>

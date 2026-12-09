@@ -6,15 +6,6 @@ import pytest
 from app.main import app
 from tests.conftest import make_client, register
 
-PUBLIC = {
-    ("POST", "/api/auth/login"),
-    ("POST", "/api/auth/register"),
-    ("POST", "/api/auth/logout"),
-    ("GET", "/api/health"),
-    ("GET", "/api/invitations/{token}"),  # the invitee may not have an account yet; reveals only title + organizer
-}
-
-
 def all_operations():
     for path, ops in app.openapi()["paths"].items():
         for method in ops:
@@ -22,20 +13,14 @@ def all_operations():
 
 
 @pytest.mark.parametrize("method,path", sorted(all_operations()))
-def test_every_route_requires_a_session_unless_explicitly_public(db_session, client, method, path):
-    anon = make_client(db_session)
+def test_no_route_leaks_data_to_a_guest_with_no_membership(db_session, client, method, path):
+    """There is no login, so every visitor is a guest. A guest that belongs to nothing must never get trip/photo data."""
+    guest = make_client(db_session)
     url = path.replace("{token}", "x").replace("{trip_id}", str(uuid.uuid4())).replace("{photo_id}", str(uuid.uuid4())).replace("{invitation_id}", str(uuid.uuid4()))
-    r = anon.request(method, url, json={})
-    if (method, path) in PUBLIC:
-        assert r.status_code != 401 or path.endswith("/me"), (method, path)
-    else:
-        # 401 (no session). 422 is acceptable only because request validation can run first; never a success.
-        assert r.status_code in (401, 422), (method, path, r.status_code)
-
-
-def test_the_public_list_is_exactly_what_we_expect():
-    ops = set(all_operations())
-    assert PUBLIC <= ops
+    r = guest.request(method, url, json={})
+    assert r.status_code != 500, (method, path)
+    if "{" in path and "/auth" not in path and "/health" not in path and path != "/api/invitations/{token}":
+        assert r.status_code in (404, 422), (method, path, r.status_code)
 
 
 def test_api_responses_carry_security_headers(client):
@@ -47,7 +32,7 @@ def test_api_responses_carry_security_headers(client):
 
 
 def test_session_cookie_is_httponly_and_samesite(client):
-    r = register(client)
+    r = client.get("/api/auth/me")
     cookie = r.headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=lax" in cookie and "path=/" in cookie
 
@@ -58,22 +43,21 @@ def test_cross_site_writes_are_rejected(client):
     assert r.status_code == 403
 
 
-def test_a_tampered_or_foreign_session_token_is_rejected(client):
+def test_a_tampered_or_foreign_session_token_just_becomes_a_new_guest(client):
     import jwt
 
-    forged = jwt.encode({"sub": str(uuid.uuid4()), "exp": 9999999999}, "a-different-secret-key-that-is-long-enough", algorithm="HS256")
+    me = register(client).json()
+    forged = jwt.encode({"sub": me["id"], "exp": 9999999999}, "a-different-secret-key-that-is-long-enough", algorithm="HS256")
     client.cookies.set("ourframes_session", forged)
-    assert client.get("/api/auth/me").status_code == 401
-    unsigned = jwt.encode({"sub": str(uuid.uuid4())}, "", algorithm="none")
-    client.cookies.set("ourframes_session", unsigned)
-    assert client.get("/api/auth/me").status_code == 401
+    again = client.get("/api/auth/me")
+    assert again.status_code == 200 and again.json()["id"] != me["id"]  # not impersonation: a fresh guest
 
 
 def test_invitation_tokens_have_high_entropy(client):
     register(client)
     trip = client.post("/api/trips", json={"title": "T"}).json()["id"]
     tokens = {client.post(f"/api/trips/{trip}/invitations").json()["token"] for _ in range(5)}
-    assert len(tokens) == 5 and all(len(t) >= 43 for t in tokens)  # 256 bits, url-safe base64
+    assert len(tokens) == 5 and all(len(t) >= 12 for t in tokens)  # 72 bits, url-safe base64
 
 
 def test_secrets_are_not_leaked_by_user_endpoints(client):

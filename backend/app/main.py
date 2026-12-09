@@ -10,7 +10,7 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
-from app.api.routes import auth, downloads, health, membership, my_photos, photos, trips
+from app.api.routes import auth, downloads, folders, health, membership, my_photos, photos, trips
 from app.core.config import get_settings
 from app.core.limiter import limiter
 from app.ai.factory import get_face_engine
@@ -64,7 +64,8 @@ async def reject_cross_site_writes(request: Request, call_next):
         if origin:
             parsed = urlparse(origin)
             normalized = f"{parsed.scheme}://{parsed.netloc}"
-            if normalized not in settings.cors_origins:
+            host = parsed.hostname or ""
+            if normalized not in settings.cors_origins and not any(host.endswith(s) for s in settings.allowed_origin_suffixes):
                 return JSONResponse({"detail": "Cross-site request rejected"}, status_code=403)
     return await call_next(request)
 
@@ -82,6 +83,7 @@ async def security_headers(request: Request, call_next):
 
 app.include_router(health.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
+app.include_router(folders.router, prefix="/api")
 app.include_router(trips.router, prefix="/api")
 app.include_router(photos.router, prefix="/api")
 app.include_router(membership.router, prefix="/api")

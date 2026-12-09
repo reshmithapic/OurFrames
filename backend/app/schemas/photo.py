@@ -11,6 +11,7 @@ class PhotoOut(BaseModel):
     """Photo metadata. Never contains image bytes: images are fetched from the URLs below."""
 
     id: uuid.UUID
+    folder_id: uuid.UUID | None = None
     file_name: str
     content_type: str
     file_size: int

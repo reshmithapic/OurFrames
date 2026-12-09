@@ -55,7 +55,7 @@ export default function Home() {
       </header>
 
       <main className="flex-1">
-        <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-12 md:grid-cols-2 md:py-20">
+        <section className="mx-auto grid w-full max-w-6xl items-center gap-8 px-4 py-8 md:grid-cols-2 md:py-12">
           <div className="text-center md:text-left">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-brand-100 px-3 py-1 text-xs font-medium text-brand-700">
               <Heart className="h-3.5 w-3.5 fill-current" aria-hidden /> For friends, families and group trips
@@ -71,8 +71,8 @@ export default function Home() {
               Stop hunting through hundreds of trip photos. OurFrames finds the pictures each person appears in and puts them in a private gallery.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3 md:justify-start">
-              <Link href="/register" className="rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white shadow-soft hover:bg-brand-700">
-                Create your first trip
+              <Link href="/register" className="rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
+                Create your first event folder
               </Link>
               <Link href="/login" className="rounded-xl border border-stone-300 bg-white/70 px-6 py-3 text-sm font-semibold text-stone-800 hover:bg-white">
                 I have an account
@@ -82,14 +82,14 @@ export default function Home() {
           <Collage />
         </section>
 
-        <section aria-labelledby="how" className="mx-auto w-full max-w-6xl px-4 py-12">
+        <section aria-labelledby="how" className="mx-auto w-full max-w-6xl px-4 py-6">
           <h2 id="how" className="text-center font-display text-3xl font-semibold text-stone-900">
             How it works
           </h2>
-          <ol className="mt-10 grid gap-5 sm:grid-cols-3">
+          <ol className="mt-6 grid gap-5 sm:grid-cols-3">
             {steps.map(({ icon: Icon, title, text }, i) => (
               <li key={title} className="relative rounded-2xl border border-stone-200/70 bg-white p-6 shadow-soft">
-                <span className="absolute -top-3 left-6 flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">{i + 1}</span>
+                <span className="absolute right-5 top-5 flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">{i + 1}</span>
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-100 text-brand-600">
                   <Icon className="h-5 w-5" aria-hidden />
                 </span>
@@ -100,7 +100,7 @@ export default function Home() {
           </ol>
         </section>
 
-        <section aria-labelledby="privacy" className="mx-auto w-full max-w-6xl px-4 py-12">
+        <section aria-labelledby="privacy" className="mx-auto w-full max-w-6xl px-4 py-6">
           <div className="grid gap-8 rounded-3xl bg-sage-100 p-8 md:grid-cols-2 md:p-12">
             <div>
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-sage-600">
@@ -122,9 +122,9 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="mx-auto w-full max-w-6xl px-4 pb-20 pt-6 text-center">
+        <section className="mx-auto w-full max-w-6xl px-4 pb-12 pt-6 text-center">
           <h2 className="font-display text-3xl font-semibold text-stone-900">Ready to gather your memories?</h2>
-          <Link href="/register" className="mt-6 inline-block rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white shadow-soft hover:bg-brand-700">
+          <Link href="/register" className="mt-6 inline-block rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
             Get started
           </Link>
         </section>

@@ -93,7 +93,12 @@ def make_client(db_session) -> TestClient:
 
 
 def register(c: TestClient, email="a@example.com", name="Alice", password="correct-horse-1"):
-    return c.post("/api/auth/register", json={"name": name, "email": email, "password": password})
+    """Creates an account (organizers need one), then gives it a verified phone so it can also join trips."""
+    r = c.post("/api/auth/register", json={"name": name, "email": email, "password": password})
+    assert r.status_code == 201, r.text
+    assert c.put("/api/auth/me", json={"phone": "9876543210"}).status_code == 200
+    assert c.post("/api/auth/otp/verify", json={"code": "123456"}).status_code == 200
+    return r
 
 
 def see(db, trip_id, photo_ids):

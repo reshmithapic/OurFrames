@@ -12,7 +12,8 @@ from typing import BinaryIO
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 # format name (as reported by Pillow) -> content type we store and serve
-ALLOWED_FORMATS = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
+# MPO is what Pillow calls many phone-camera JPEGs (JPEG with extra embedded images): still a normal JPEG file.
+ALLOWED_FORMATS = {"JPEG": "image/jpeg", "MPO": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
 _CHUNK = 1024 * 1024
 
 

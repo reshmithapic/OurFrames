@@ -9,7 +9,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { useAuth } from "@/hooks/useAuth";
 import { tripService } from "@/services/trips";
 
-const CreateButton = ({ children = "Create trip" }: { children?: ReactNode }) => (
+const CreateButton = ({ children = "Create event folder" }: { children?: ReactNode }) => (
   <Link
     href="/trips/new"
     className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700"
@@ -69,8 +69,8 @@ export default function DashboardPage() {
           </div>
         ) : data && data.recent_trips.length === 0 ? (
           <EmptyState icon={<Plane className="h-6 w-6" aria-hidden />} title="No trips yet">
-            <p className="mb-4">Create your first trip, add the photos, then invite your friends.</p>
-            <CreateButton>Create your first trip</CreateButton>
+            <p className="mb-4">Create your first event folder, add the photos, then share the QR with everyone.</p>
+            <CreateButton>Create your first event folder</CreateButton>
           </EmptyState>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

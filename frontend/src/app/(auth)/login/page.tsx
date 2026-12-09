@@ -34,7 +34,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthCard title="Welcome back" subtitle="Sign in to see your trips.">
+    <AuthCard title="Welcome back" subtitle="Organizers sign in to create events and upload photos.">
       <form onSubmit={onSubmit} className="space-y-4">
         <Input label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Input label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />

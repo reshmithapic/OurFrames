@@ -27,6 +27,7 @@ class UploadFile:
 def to_photo_out(photo: Photo, is_favourite: bool = False) -> PhotoOut:
     return PhotoOut(
         id=photo.id,
+        folder_id=photo.folder_id,
         file_name=photo.file_name,
         content_type=photo.content_type,
         file_size=photo.file_size,
@@ -51,7 +52,9 @@ def photo_counts(db: Session, trip_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]
     return {trip_id: count for trip_id, count in rows}
 
 
-def _upload_one(db: Session, storage: StorageBackend, user: User, trip: Trip, file: UploadFile) -> UploadItemResult:
+def _upload_one(
+    db: Session, storage: StorageBackend, user: User, trip: Trip, file: UploadFile, folder_id: uuid.UUID | None = None
+) -> UploadItemResult:
     settings = get_settings()
     name = images.sanitize_filename(file.filename)
     try:
@@ -74,6 +77,7 @@ def _upload_one(db: Session, storage: StorageBackend, user: User, trip: Trip, fi
 
     photo = Photo(
         trip_id=trip.id,
+        folder_id=folder_id,
         uploaded_by=user.id,
         file_name=name,
         content_type=processed.content_type,
@@ -99,10 +103,10 @@ def _upload_one(db: Session, storage: StorageBackend, user: User, trip: Trip, fi
 
 
 def upload_photos(
-    db: Session, storage: StorageBackend, user: User, trip: Trip, files: list[UploadFile]
+    db: Session, storage: StorageBackend, user: User, trip: Trip, files: list[UploadFile], folder_id: uuid.UUID | None = None
 ) -> UploadResponse:
     """One bad file never aborts the others: each file is validated and committed on its own."""
-    results = [_upload_one(db, storage, user, trip, f) for f in files]
+    results = [_upload_one(db, storage, user, trip, f, folder_id) for f in files]
     uploaded = sum(r.status == "uploaded" for r in results)
     if uploaded:
         audit_service.record(db, "photos.uploaded", user_id=user.id, trip_id=trip.id, detail={"count": uploaded})
@@ -116,9 +120,20 @@ def upload_photos(
 
 
 def list_photos(
-    db: Session, trip_id: uuid.UUID, limit: int, offset: int, member_id: uuid.UUID, favourites_only: bool = False
+    db: Session,
+    trip_id: uuid.UUID,
+    limit: int,
+    offset: int,
+    member_id: uuid.UUID,
+    favourites_only: bool = False,
+    folder: uuid.UUID | str | None = None,
 ) -> PhotoPage:
+    """folder: None = the whole event, \"root\" = photos not in any folder, a UUID = that folder."""
     base = select(Photo).where(Photo.trip_id == trip_id)
+    if folder == "root":
+        base = base.where(Photo.folder_id.is_(None))
+    elif folder is not None:
+        base = base.where(Photo.folder_id == folder)
     if favourites_only:
         base = base.join(Favourite, (Favourite.photo_id == Photo.id) & (Favourite.member_id == member_id))
     total = db.scalar(select(func.count()).select_from(base.subquery())) or 0

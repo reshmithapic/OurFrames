@@ -3,6 +3,8 @@
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The Cloudflare quick tunnel serves the dev site from a random *.trycloudflare.com host.
+  allowedDevOrigins: ["*.trycloudflare.com"],
   experimental: {
     // Next's proxy buffers request bodies and truncates them at 10 MB by default, which breaks
     // photo uploads (limit: 15 MB per file). 20 MB leaves room for multipart overhead.

@@ -74,6 +74,7 @@ class TripOut(BaseModel):
     my_role: Literal["organizer", "member"]
     member_count: int
     photo_count: int  # 0 until photo upload exists (Phase 3)
+    has_banner: bool = False
     created_at: datetime
 
 

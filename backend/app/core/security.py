@@ -11,6 +11,7 @@ _hasher = PasswordHasher()  # Argon2id with library defaults
 # Verified against when an email is unknown, so login takes similar time either way.
 _DUMMY_HASH = _hasher.hash("ourframes-dummy-password")
 _ALGORITHM = "HS256"
+GUEST_PASSWORD_HASH = "!"  # guests (people who joined through a link) have no password and cannot sign in
 
 
 def hash_password(password: str) -> str:
@@ -19,6 +20,8 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, password_hash: str | None) -> bool:
     """Constant-effort check; pass None for an unknown user to burn equal time."""
+    if password_hash == GUEST_PASSWORD_HASH:
+        password_hash = None
     try:
         return _hasher.verify(password_hash or _DUMMY_HASH, password) and password_hash is not None
     except (VerificationError, InvalidHashError):

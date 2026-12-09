@@ -2,8 +2,11 @@ import { ApiError, api, errorMessage } from "@/lib/api";
 import type { PhotoPage, UploadItemResult } from "@/types/api";
 
 export const photoService = {
-  list: (tripId: string, limit: number, offset: number, favourites = false) =>
-    api<PhotoPage>(`/trips/${tripId}/photos?limit=${limit}&offset=${offset}${favourites ? "&favourites=true" : ""}`),
+  /** folder: undefined = the whole event, "root" = photos outside any folder, or a folder id. */
+  list: (tripId: string, limit: number, offset: number, favourites = false, folder?: string) =>
+    api<PhotoPage>(
+      `/trips/${tripId}/photos?limit=${limit}&offset=${offset}${favourites ? "&favourites=true" : ""}${folder ? `&folder_id=${folder}` : ""}`,
+    ),
 
   setFavourite: (photoId: string, on: boolean) => api<void>(`/photos/${photoId}/favourite`, { method: on ? "PUT" : "DELETE" }),
 
@@ -16,7 +19,7 @@ export const photoService = {
    * Uploads one file. XMLHttpRequest is used instead of fetch because fetch can't report upload progress.
    * One file per request keeps progress per file and means one bad file never affects another.
    */
-  upload(tripId: string, file: File, onProgress: (fraction: number) => void): Promise<UploadItemResult> {
+  upload(tripId: string, file: File, onProgress: (fraction: number) => void, folderId?: string): Promise<UploadItemResult> {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("POST", `/api/trips/${tripId}/photos`);
@@ -37,6 +40,7 @@ export const photoService = {
       xhr.onabort = () => reject(new ApiError(0, "Upload cancelled."));
       const form = new FormData();
       form.append("files", file);
+      if (folderId) form.append("folder_id", folderId);
       xhr.send(form);
     });
   },

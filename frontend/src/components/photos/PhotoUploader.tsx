@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
-import { CheckCircle2, CircleAlert, CopyCheck, Loader2, UploadCloud, X } from "lucide-react";
+import { CircleAlert, UploadCloud } from "lucide-react";
 import { ACCEPTED_TYPES, ACCEPT_ATTRIBUTE, MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@/constants/limits";
-import { formatBytes } from "@/lib/format";
 import { photoService } from "@/services/photos";
 
 type Status = "queued" | "uploading" | "uploaded" | "duplicate" | "rejected" | "error";
@@ -12,8 +11,6 @@ type Status = "queued" | "uploading" | "uploaded" | "duplicate" | "rejected" | "
 interface QueueItem {
   id: string;
   name: string;
-  size: number;
-  previewUrl: string;
   status: Status;
   progress: number; // 0..1
   message?: string;
@@ -21,54 +18,17 @@ interface QueueItem {
 
 const FINISHED: Status[] = ["uploaded", "duplicate", "rejected", "error"];
 
-function StatusLine({ item }: { item: QueueItem }) {
-  switch (item.status) {
-    case "queued":
-      return <span className="text-stone-500">Waiting…</span>;
-    case "uploading":
-      return (
-        <span className="flex items-center gap-1 text-brand-700">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> {Math.round(item.progress * 100)}%
-        </span>
-      );
-    case "uploaded":
-      return (
-        <span className="flex items-center gap-1 text-emerald-700">
-          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> Uploaded
-        </span>
-      );
-    case "duplicate":
-      return (
-        <span className="flex items-center gap-1 text-amber-700">
-          <CopyCheck className="h-3.5 w-3.5" aria-hidden /> Already in this trip
-        </span>
-      );
-    default:
-      return (
-        <span className="flex items-center gap-1 text-red-700">
-          <CircleAlert className="h-3.5 w-3.5" aria-hidden /> {item.message ?? "Failed"}
-        </span>
-      );
-  }
-}
-
-export function PhotoUploader({ tripId, onUploaded }: { tripId: string; onUploaded: () => void }) {
+/** Drag photos onto the box (or pick them); they upload into `folderId`, or the event's top level when it is undefined. */
+export function PhotoUploader({ tripId, folderId, onUploaded }: { tripId: string; folderId?: string; onUploaded: () => void }) {
   const [items, setItems] = useState<QueueItem[]>([]);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const filesRef = useRef(new Map<string, File>());
   const queueRef = useRef<string[]>([]);
   const runningRef = useRef(false);
-  const urlsRef = useRef(new Map<string, string>());
 
   const patch = useCallback((id: string, changes: Partial<QueueItem>) => {
     setItems((current) => current.map((item) => (item.id === id ? { ...item, ...changes } : item)));
-  }, []);
-
-  // Release preview object URLs when leaving the page.
-  useEffect(() => {
-    const urls = urlsRef.current;
-    return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, []);
 
   const run = useCallback(async () => {
@@ -81,7 +41,7 @@ export function PhotoUploader({ tripId, onUploaded }: { tripId: string; onUpload
       if (!file) continue;
       patch(id, { status: "uploading", progress: 0 });
       try {
-        const result = await photoService.upload(tripId, file, (fraction) => patch(id, { progress: fraction }));
+        const result = await photoService.upload(tripId, file, (fraction) => patch(id, { progress: fraction }), folderId);
         patch(id, { status: result.status, progress: 1, message: result.error ?? undefined });
         if (result.status === "uploaded") uploadedAny = true;
       } catch (error) {
@@ -92,15 +52,13 @@ export function PhotoUploader({ tripId, onUploaded }: { tripId: string; onUpload
     }
     runningRef.current = false;
     if (uploadedAny) onUploaded();
-  }, [tripId, onUploaded, patch]);
+  }, [tripId, folderId, onUploaded, patch]);
 
   const addFiles = useCallback(
     (list: FileList | File[]) => {
       const added: QueueItem[] = [];
       for (const file of Array.from(list)) {
         const id = crypto.randomUUID();
-        const previewUrl = URL.createObjectURL(file);
-        urlsRef.current.set(id, previewUrl);
         let status: Status = "queued";
         let message: string | undefined;
         if (!ACCEPTED_TYPES.includes(file.type)) {
@@ -117,10 +75,11 @@ export function PhotoUploader({ tripId, onUploaded }: { tripId: string; onUpload
           filesRef.current.set(id, file);
           queueRef.current.push(id);
         }
-        added.push({ id, name: file.name, size: file.size, previewUrl, status, progress: 0, message });
+        added.push({ id, name: file.name, status, progress: 0, message });
       }
       if (added.length === 0) return;
-      setItems((current) => [...current, ...added]);
+      // A new drop after everything finished starts a fresh batch, so the bar begins at 0 again.
+      setItems((current) => (current.every((i) => FINISHED.includes(i.status)) ? added : [...current, ...added]));
       void run();
     },
     [run],
@@ -137,20 +96,8 @@ export function PhotoUploader({ tripId, onUploaded }: { tripId: string; onUpload
     addFiles(event.dataTransfer.files);
   }
 
-  function clearFinished() {
-    setItems((current) => {
-      current
-        .filter((item) => FINISHED.includes(item.status))
-        .forEach((item) => {
-          const url = urlsRef.current.get(item.id);
-          if (url) URL.revokeObjectURL(url);
-          urlsRef.current.delete(item.id);
-        });
-      return current.filter((item) => !FINISHED.includes(item.status));
-    });
-  }
-
   const finished = items.filter((i) => FINISHED.includes(i.status)).length;
+  const percent = items.length === 0 ? 0 : Math.round(((finished + items.filter((i) => i.status === "uploading").reduce((sum, i) => sum + i.progress, 0)) / items.length) * 100);
   const summary = {
     uploaded: items.filter((i) => i.status === "uploaded").length,
     duplicate: items.filter((i) => i.status === "duplicate").length,
@@ -184,49 +131,24 @@ export function PhotoUploader({ tripId, onUploaded }: { tripId: string; onUpload
       </div>
 
       {items.length > 0 && (
-        <div className="rounded-2xl border border-stone-200/70 bg-white p-4 shadow-soft">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm" aria-live="polite">
+        <div className="space-y-2 rounded-2xl border border-stone-200/70 bg-white p-4 shadow-soft">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm" aria-live="polite">
             <span className="text-stone-700">
-              {summary.uploaded} uploaded
-              {summary.duplicate > 0 && ` · ${summary.duplicate} duplicate${summary.duplicate === 1 ? "" : "s"}`}
+              {finished < items.length ? `Uploading ${finished + 1} of ${items.length}…` : "Upload complete"}
+              {summary.uploaded > 0 && finished === items.length && ` · ${summary.uploaded} uploaded`}
+              {summary.duplicate > 0 && ` · ${summary.duplicate} duplicate${summary.duplicate === 1 ? "" : "s"} skipped`}
               {summary.failed > 0 && ` · ${summary.failed} failed`}
-              {finished < items.length && ` · ${items.length - finished} remaining`}
             </span>
-            {finished > 0 && (
-              <button onClick={clearFinished} className="text-stone-500 underline underline-offset-2 hover:text-stone-800">
-                Clear finished
-              </button>
-            )}
+            <span className="font-medium text-stone-900">{percent}%</span>
           </div>
-          <ul className="max-h-72 space-y-2 overflow-y-auto">
-            {items.map((item) => (
-              <li key={item.id} className="flex items-center gap-3 text-sm">
-                {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview; next/image can't optimise blob: URLs */}
-                <img src={item.previewUrl} alt="" className="h-10 w-10 shrink-0 rounded object-cover" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-stone-900">{item.name}</p>
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="text-stone-400">{formatBytes(item.size)}</span>
-                    <StatusLine item={item} />
-                  </div>
-                  {item.status === "uploading" && (
-                    <div className="mt-1 h-1 overflow-hidden rounded bg-stone-200" role="progressbar" aria-valuenow={Math.round(item.progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`Uploading ${item.name}`}>
-                      <div className="h-full bg-brand-500 transition-all" style={{ width: `${item.progress * 100}%` }} />
-                    </div>
-                  )}
-                </div>
-                {FINISHED.includes(item.status) && (
-                  <button
-                    onClick={() => setItems((current) => current.filter((i) => i.id !== item.id))}
-                    aria-label={`Dismiss ${item.name}`}
-                    className="rounded p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
-                  >
-                    <X className="h-4 w-4" aria-hidden />
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
+          <div className="h-2.5 overflow-hidden rounded-full bg-stone-200" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Upload progress">
+            <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${percent}%` }} />
+          </div>
+          {items.filter((i) => i.status === "rejected" || i.status === "error").map((item) => (
+            <p key={item.id} className="flex items-center gap-1.5 text-xs text-red-700">
+              <CircleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden /> {item.name}: {item.message ?? "Failed"}
+            </p>
+          ))}
         </div>
       )}
     </section>

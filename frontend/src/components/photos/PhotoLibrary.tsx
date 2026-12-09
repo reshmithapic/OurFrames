@@ -6,6 +6,7 @@ import { DownloadLink } from "@/components/photos/DownloadLink";
 import { PhotoGrid } from "@/components/photos/PhotoGrid";
 import { PhotoUploader } from "@/components/photos/PhotoUploader";
 import { PhotoViewer } from "@/components/photos/PhotoViewer";
+import { SharePanel } from "@/components/trips/SharePanel";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, ErrorNotice, Skeleton } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/Modal";
@@ -17,11 +18,13 @@ import type { Photo } from "@/types/api";
 
 const PAGE_SIZE = 48;
 
-/** The organizer's whole album (after their own face scan): upload, browse (paginated), view full size, favourite, delete, download. */
-export function PhotoLibrary({ tripId, tripTitle }: { tripId: string; tripTitle: string }) {
+/** The photos of one folder (null = the event's top level): drag-and-drop upload, browse (paginated), view full size, favourite, delete, download. */
+export function PhotoLibrary({ tripId, folderId, onChanged }: { tripId: string; folderId: string | null; onChanged?: () => void }) {
+  const folder = folderId ?? "root";
+  const [shareOpen, setShareOpen] = useState(false);
   const toast = useToast();
   const [favouritesOnly, setFavouritesOnly] = useState(false);
-  const loadFirstPage = useCallback(() => photoService.list(tripId, PAGE_SIZE, 0, favouritesOnly), [tripId, favouritesOnly]);
+  const loadFirstPage = useCallback(() => photoService.list(tripId, PAGE_SIZE, 0, favouritesOnly, folder), [tripId, favouritesOnly, folder]);
   const first = useAsync(loadFirstPage);
 
   // Pages after the first are appended here; a refresh starts again from page one.
@@ -69,7 +72,7 @@ export function PhotoLibrary({ tripId, tripTitle }: { tripId: string; tripTitle:
   async function loadMore() {
     setLoadingMore(true);
     try {
-      const page = await photoService.list(tripId, PAGE_SIZE, photos.length, favouritesOnly);
+      const page = await photoService.list(tripId, PAGE_SIZE, photos.length, favouritesOnly, folder);
       setMore((current) => [...current, ...page.items]);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't load more photos.");
@@ -106,7 +109,7 @@ export function PhotoLibrary({ tripId, tripTitle }: { tripId: string; tripTitle:
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-3xl font-semibold text-stone-900">{tripTitle}: album</h1>
+        <h2 className="font-display text-xl font-semibold text-stone-900">Photos</h2>
         <p className="mt-1 text-sm text-stone-600">
           {total} {total === 1 ? "photo" : "photos"}
           {waiting > 0 && ` · ${waiting} waiting for face processing`}
@@ -119,11 +122,21 @@ export function PhotoLibrary({ tripId, tripTitle }: { tripId: string; tripTitle:
         )}
       </div>
 
-      <PhotoUploader tripId={tripId} onUploaded={refresh} />
+      <PhotoUploader
+        tripId={tripId}
+        folderId={folderId ?? undefined}
+        onUploaded={() => {
+          refresh();
+          setShareOpen(true);
+          onChanged?.();
+        }}
+      />
+
+      {shareOpen && <SharePanel tripId={tripId} heading="Photos uploaded. Now share with everyone" />}
 
       <div className="flex flex-wrap gap-2">
         <DownloadLink href={`/api/trips/${tripId}/photos/download`} disabled={albumTotal === 0}>
-          Download album (ZIP)
+          Download everything (ZIP)
         </DownloadLink>
         <DownloadLink href={`/api/trips/${tripId}/photos/download?scope=favourites`} disabled={(first.data?.favourite_count ?? 0) === 0}>
           My favourites (ZIP)

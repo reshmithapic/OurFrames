@@ -50,7 +50,7 @@ def test_cannot_favourite_photos_you_cannot_see(client, trip, fake_engine, db_se
     outsider = make_client(db_session)
     register(outsider, email="eve@example.com", name="Eve")
     assert fav(outsider, ids["same"]).status_code == 404
-    assert make_client(db_session).put(f"/api/photos/{ids['same']}/favourite").status_code == 401
+    assert make_client(db_session).put(f"/api/photos/{ids['same']}/favourite").status_code == 404
     assert fav(bob, str(uuid.uuid4())).status_code == 404
     assert db_session.scalar(select(func.count(Favourite.id))) == 0
 
